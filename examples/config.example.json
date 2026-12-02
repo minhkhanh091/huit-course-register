@@ -1,0 +1,16 @@
+{
+  "_ghi_chu": "Copy file nay ra thu muc goc repo va doi ten thanh config.json. Cookie de rieng trong cookies.json (dan nguyen mang JSON export vao). Danh sach lop muon dang ky de trong 1 file CSV rieng (xem examples/classes.sample.csv), KHONG khai bao trong file nay nua.",
+
+  "id_dot": 50,
+
+  "request_verification_token": "",
+
+  "_ghi_chu_2": "cancel_before_register: danh sach MaLopHocPhan can huy TRUOC khi dang ky CSV (vi du de doi lop). Co the de rong.",
+  "cancel_before_register": [
+  ],
+
+
+  "poll_interval_sec": 2.0,
+  "delay_between_classes_sec": 6.0,
+  "delay_jitter_sec": 2.0
+}

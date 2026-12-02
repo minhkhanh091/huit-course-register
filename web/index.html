@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HUIT – Đăng ký học phần</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --line: #dfe3e8; --text: #1b1f24; --muted: #66707a;
+    --accent: #1f5fd1; --ok: #1a7f37; --ok-bg: #e6f4ea; --warn: #9a6700; --warn-bg: #fff4d6;
+    --bad: #c0262d; --bad-bg: #fde8e8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .meta { color: var(--muted); font-size: 13px; margin-left: auto; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 18px; padding: 18px 24px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
+  .card h2 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .count { font-weight: normal; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+  textarea { width: 100%; min-height: 110px; border: 1px solid var(--line); border-radius: 6px; padding: 8px;
+    font: 12px/1.4 Consolas, monospace; resize: vertical; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  button { border: 1px solid var(--line); background: #fff; color: var(--text); padding: 7px 14px; border-radius: 6px;
+    cursor: pointer; font: inherit; }
+  button:hover:not(:disabled) { border-color: #b7bec6; background: #f2f4f6; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #194fae; }
+  button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+  button.danger:hover:not(:disabled) { background: #a01f25; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .msg { font-size: 12px; color: var(--muted); }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--bad); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions button { padding: 10px; font-weight: 600; }
+  .actions .stop { grid-column: span 2; }
+  pre#log { background: #111418; color: #d6dde4; border-radius: 6px; padding: 10px; margin: 8px 0 0;
+    font: 12px/1.45 Consolas, monospace; height: 220px; overflow: auto; white-space: pre-wrap; }
+  .jobstate { font-size: 12px; color: var(--muted); }
+  .jobstate.running::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); margin-right: 6px; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafbfc; }
+  td.mono { font-family: Consolas, monospace; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .b-mute { background: #eef0f2; color: var(--muted); }
+  .warnings { color: var(--warn); font-size: 12px; margin-top: 2px; }
+  .full { color: var(--bad); font-weight: 600; }
+  .reason-bad { color: var(--bad); font-size: 12px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 10px; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs button:hover:not(:disabled) { background: none; color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Đăng ký học phần HUIT</h1>
+  <span class="meta" id="metaInfo"></span>
+</header>
+
+<main>
+  <div>
+    <section class="card">
+      <h2>1. Cookie <span class="count" id="cookieCount"></span></h2>
+      <p class="hint">Dán JSON export từ Cookie-Editor, hoặc chuỗi <code>name=value; ...</code> từ DevTools. Lưu vào <code>cookies.json</code>.</p>
+      <textarea id="cookieBox" placeholder='[{"name": ".AspNetCore.Cookies", "value": "..."}]'></textarea>
+      <div class="row">
+        <button id="saveCookieBtn">Lưu cookie</button>
+        <span class="msg" id="cookieMsg"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Kế hoạch đăng ký <span class="count" id="planCount"></span></h2>
+      <p class="hint">Dán CSV/bảng Excel có cột <code>MaLopHocPhan</code> (tuỳ chọn <code>MaHocPhan, TenMonHoc, GiangVien</code>), hoặc chỉ cần danh sách mã lớp 12 số. Lưu vào <code>plans/plan.csv</code>. Lớp đầy hoặc bị từ chối thì tool ghi lý do và chuyển ngay sang dòng tiếp theo.</p>
+      <textarea id="planBox" style="min-height:150px" placeholder="MaLopHocPhan,MaHocPhan,TenMonHoc,GiangVien
+010100169405,0101001694,Giáo dục thể chất 2 (Bóng đá),Trần Anh Đức"></textarea>
+      <div class="row">
+        <button id="savePlanBtn">Lưu kế hoạch</button>
+        <span class="msg" id="planMsg"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Chạy</h2>
+      <div class="actions">
+        <button id="testBtn" class="primary" title="Chỉ tra cứu, đối chiếu tên môn / giảng viên / sĩ số. Không gửi đăng ký.">Run test</button>
+        <button id="registerBtn" class="danger" title="Chờ đợt mở rồi gửi đăng ký thật từng lớp (1 lần/lớp).">Register</button>
+        <button id="stopBtn" class="stop" disabled>Dừng</button>
+      </div>
+      <div class="row"><span class="jobstate" id="jobState">Chưa chạy tác vụ nào.</span></div>
+      <pre id="log"></pre>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <div class="row" style="margin:0 0 8px; justify-content: space-between;">
+        <h2 style="margin:0">Trạng thái đăng ký</h2>
+        <div class="row" style="margin:0">
+          <span class="msg" id="statusMsg"></span>
+          <button id="refreshBtn">Làm mới</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:10px">Đã đăng ký thành công <span class="count" id="doneCount"></span></h2>
+      <table>
+        <thead><tr><th>Mã lớp HP</th><th>Tên môn</th><th>Lớp dự kiến</th><th>Trạng thái</th><th class="num">Học phí</th></tr></thead>
+        <tbody id="doneBody"><tr><td colspan="5" class="empty">Bấm “Làm mới” để tải.</td></tr></tbody>
+      </table>
+
+      <h2 style="margin-top:20px">Chưa đăng ký (trong kế hoạch) <span class="count" id="todoCount"></span></h2>
+      <table>
+        <thead><tr><th>Mã lớp HP</th><th>Tên môn</th><th>Giảng viên</th><th>Lớp dự kiến</th><th class="num">Sĩ số</th><th>Tình trạng / lý do</th></tr></thead>
+        <tbody id="todoBody"><tr><td colspan="6" class="empty">—</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="resultCard" style="display:none">
+      <h2 id="resultTitle">Kết quả</h2>
+      <table>
+        <thead id="resultHead"></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(method, path, body) {
+  const resp = await fetch(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await resp.json();
+  if (!data.ok) throw new Error(data.error || 'Lỗi không rõ');
+  return data;
+}
+
+function setMsg(el, text, kind = '') { el.textContent = text; el.className = 'msg ' + kind; }
+
+const STATUS_BADGE = {
+  ok: ['OK', 'b-ok'], canh_bao: ['OK – cảnh báo', 'b-warn'],
+  sai_mon: ['Sai tên môn', 'b-bad'], khong_thay: ['Không tìm thấy', 'b-bad'],
+};
+const REG_BADGE = {
+  ok: ['Thành công', 'b-ok'], da_co: ['Đã có sẵn', 'b-ok'],
+  day: ['Lớp đầy', 'b-warn'], loi: ['Thất bại', 'b-bad'],
+  khong_thay: ['Không tìm thấy', 'b-bad'], sai_mon: ['Sai tên môn', 'b-bad'],
+};
+const badge = (map, key) => { const [t, c] = map[key] || [key || '—', 'b-mute']; return `<span class="badge ${c}">${esc(t)}</span>`; };
+const siSo = (a, b) => {
+  if (a == null || b == null) return '';
+  return `<span class="${Number(a) >= Number(b) ? 'full' : ''}">${esc(a)}/${esc(b)}</span>`;
+};
+
+// ---------- trạng thái lưu ----------
+async function loadState() {
+  try {
+    const s = await api('GET', '/api/state');
+    $('cookieCount').textContent = s.cookie_count ? `· đã lưu ${s.cookie_count} cookie` : '· chưa có';
+    if (s.cookie_saved_at) $('cookieCount').title = 'Lưu lúc ' + new Date(s.cookie_saved_at * 1000).toLocaleString('vi-VN');
+    if (s.plan_text && !$('planBox').value) {
+      $('planBox').value = s.plan_text.trim();
+      $('planCount').textContent = `· ${s.plan_text.trim().split('\n').length - 1} lớp`;
+    }
+    $('metaInfo').textContent = s.id_dot_config ? `idDot (config): ${s.id_dot_config}` : 'idDot: tự dò';
+    return s;
+  } catch (e) { console.error(e); }
+}
+
+$('saveCookieBtn').onclick = async () => {
+  setMsg($('cookieMsg'), 'Đang lưu…');
+  try {
+    const d = await api('POST', '/api/save-cookies', { text: $('cookieBox').value });
+    setMsg($('cookieMsg'), `Đã lưu ${d.count} cookie.`, 'ok');
+    $('cookieBox').value = '';
+    loadState();
+  } catch (e) { setMsg($('cookieMsg'), e.message, 'err'); }
+};
+
+$('savePlanBtn').onclick = async () => {
+  setMsg($('planMsg'), 'Đang lưu…');
+  try {
+    const d = await api('POST', '/api/save-plan', { text: $('planBox').value });
+    $('planBox').value = d.plan_text.trim();
+    $('planCount').textContent = `· ${d.count} lớp`;
+    setMsg($('planMsg'), `Đã lưu ${d.count} lớp.`, 'ok');
+  } catch (e) { setMsg($('planMsg'), e.message, 'err'); }
+};
+
+// ---------- tác vụ ----------
+let logCount = 0, pollTimer = null;
+
+async function startJob(path) {
+  try {
+    await api('POST', path);
+    $('log').textContent = '';
+    logCount = 0;
+    $('resultCard').style.display = 'none';
+    pollJob();
+  } catch (e) { alert(e.message); }
+}
+
+$('testBtn').onclick = () => startJob('/api/run-test');
+$('registerBtn').onclick = () => {
+  if (!confirm('Gửi đăng ký THẬT cho các lớp trong kế hoạch?\n\nTool sẽ chờ đến khi đợt mở rồi đăng ký mỗi lớp đúng 1 lần.')) return;
+  startJob('/api/register');
+};
+$('stopBtn').onclick = () => api('POST', '/api/stop').catch(e => alert(e.message));
+
+function setRunning(running, kind) {
+  $('testBtn').disabled = running;
+  $('registerBtn').disabled = running;
+  $('stopBtn').disabled = !running;
+  const st = $('jobState');
+  st.className = 'jobstate' + (running ? ' running' : '');
+  const label = kind === 'register' ? 'Register' : 'Run test';
+  st.textContent = running ? `Đang chạy ${label}…` : (kind ? `${label} đã kết thúc.` : 'Chưa chạy tác vụ nào.');
+}
+
+async function pollJob() {
+  clearTimeout(pollTimer);
+  let job;
+  try { job = (await api('GET', '/api/job?since=' + logCount)).job; } catch (e) { pollTimer = setTimeout(pollJob, 2000); return; }
+  if (!job) { setRunning(false); return; }
+  if (job.logs.length) {
+    const log = $('log');
+    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 5;
+    log.textContent += job.logs.join('\n') + '\n';
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+  logCount = job.log_count;
+  setRunning(job.running, job.kind);
+  renderJobResults(job);
+  if (job.running) pollTimer = setTimeout(pollJob, 1000);
+  else loadStatus();
+}
+
+function renderJobResults(job) {
+  if (!job.results.length) return;
+  $('resultCard').style.display = '';
+  if (job.kind === 'test') {
+    $('resultTitle').textContent = `Kết quả Run test (${job.results.length})`;
+    $('resultHead').innerHTML = '<tr><th>Mã lớp HP</th><th>Kết quả</th><th>Tên môn (API)</th><th>Giảng viên</th><th>Lớp DK</th><th class="num">Sĩ số</th></tr>';
+    $('resultBody').innerHTML = job.results.map(r => `
+      <tr>
+        <td class="mono">${esc(r.ma_lop)}${r.da_dang_ky ? '<br><span class="badge b-ok">đã đăng ký</span>' : ''}</td>
+        <td>${badge(STATUS_BADGE, r.status)}</td>
+        <td>${esc(r.ten_mon || r.ten_mon_csv)}${r.canh_bao.map(w => `<div class="warnings">⚠ ${esc(w)}</div>`).join('')}</td>
+        <td>${esc((r.giang_vien_thuc || []).join(', ') || r.giang_vien_csv)}</td>
+        <td>${esc(r.lop_du_kien)}</td>
+        <td class="num">${siSo(r.si_so, r.si_so_toi_da)}</td>
+      </tr>`).join('');
+  } else {
+    $('resultTitle').textContent = `Kết quả Register (${job.results.length})`;
+    $('resultHead').innerHTML = '<tr><th>Mã lớp HP</th><th>Tên môn</th><th>Kết quả</th><th>Lý do</th></tr>';
+    $('resultBody').innerHTML = job.results.map(r => `
+      <tr>
+        <td class="mono">${esc(r.ma_lop)}</td>
+        <td>${esc(r.ten_mon)}</td>
+        <td>${badge(REG_BADGE, r.ket_qua)}</td>
+        <td class="${['loi', 'khong_thay', 'sai_mon'].includes(r.ket_qua) ? 'reason-bad' : 'msg'}">${esc(r.ly_do)}</td>
+      </tr>`).join('');
+  }
+}
+
+// ---------- danh sách đã / chưa đăng ký ----------
+async function loadStatus() {
+  setMsg($('statusMsg'), 'Đang tải…');
+  $('refreshBtn').disabled = true;
+  try {
+    const s = await api('GET', '/api/status');
+    $('doneCount').textContent = `· ${s.da_dang_ky.length}`;
+    $('todoCount').textContent = `· ${s.chua_dang_ky.length}/${s.tong_ke_hoach}`;
+    $('doneBody').innerHTML = s.da_dang_ky.length ? s.da_dang_ky.map(c => `
+      <tr>
+        <td class="mono">${esc(c.ma_lop)}</td>
+        <td>${esc(c.ten_mon)}${c.trong_ke_hoach ? '' : ' <span class="badge b-mute">ngoài kế hoạch</span>'}</td>
+        <td>${esc(c.lop_du_kien)}</td>
+        <td>${esc(c.trang_thai)}</td>
+        <td class="num">${c.hoc_phi != null ? Number(c.hoc_phi).toLocaleString('vi-VN') : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="empty">Chưa đăng ký lớp nào trong đợt này.</td></tr>';
+    $('todoBody').innerHTML = s.chua_dang_ky.length ? s.chua_dang_ky.map(c => {
+      let tinhTrang;
+      if (c.ket_qua_dk) tinhTrang = `${badge(REG_BADGE, c.ket_qua_dk)}<div class="${c.ket_qua_dk === 'day' ? 'msg' : 'reason-bad'}">${esc(c.ly_do_dk)}</div>`;
+      else tinhTrang = c.status ? badge(STATUS_BADGE, c.status) : '';
+      return `
+      <tr>
+        <td class="mono">${esc(c.ma_lop)}</td>
+        <td>${esc(c.ten_mon) || '<span class="msg">(chạy Run test để xem)</span>'}</td>
+        <td>${esc(c.giang_vien)}</td>
+        <td>${esc(c.lop_du_kien)}</td>
+        <td class="num">${siSo(c.si_so, c.si_so_toi_da)}</td>
+        <td>${tinhTrang}</td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="6" class="empty">${s.tong_ke_hoach ? 'Đã đăng ký hết các lớp trong kế hoạch.' : 'Chưa có kế hoạch.'}</td></tr>`;
+    setMsg($('statusMsg'), `idDot ${s.id_dot} · cập nhật ${new Date().toLocaleTimeString('vi-VN')}`);
+  } catch (e) {
+    setMsg($('statusMsg'), e.message, 'err');
+  } finally {
+    $('refreshBtn').disabled = false;
+  }
+}
+$('refreshBtn').onclick = loadStatus;
+
+loadState().then(s => { if (s && s.cookie_count) loadStatus(); });
+pollJob();
+</script>
+</body>
+</html>

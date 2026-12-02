@@ -1,0 +1,17 @@
+{
+  "_ghi_chu": "COPY file nay ra thu muc goc repo, doi ten thanh config.friend.json. Dung RIENG cho tai khoan cua ban khac, KHONG dung chung cookies.json/config.json cua ban.",
+
+  "cookie_file": "cookies.friend.json",
+
+  "id_dot": 50,
+
+  "request_verification_token": "",
+
+  "cancel_before_register": [
+  ],
+
+
+  "poll_interval_sec": 2.0,
+  "delay_between_classes_sec": 6.0,
+  "delay_jitter_sec": 2.0
+}

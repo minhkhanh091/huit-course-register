@@ -1,0 +1,14 @@
+config.json
+config.*.json
+!examples/*.json
+cookies.json
+cookies.*.json
+
+plans/
+data/
+
+docs/
+*.log
+
+__pycache__/
+*.pyc
