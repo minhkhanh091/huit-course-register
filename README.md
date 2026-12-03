@@ -18,7 +18,7 @@ Copy-Item examples/config.example.json config.json
 ### Bước 1. Lấy cookie
 
 1. Đăng nhập `https://dkhp.huit.edu.vn` trên trình duyệt *(không cần chọn **TIẾP TỤC ĐĂNG NHẬP**)*
-2. Mở extension **Cookie-Editor**, chọn **Export → JSON**.
+2. Mở extension **Cookie-Editor**, chọn **Export → JSON**. Cài đặt: [Chrome](https://chromewebstore.google.com/detail/cookie-editor/hlkenndednhfkekhgcdicdfddnkalmdm) · [Edge](https://microsoftedge.microsoft.com/addons/detail/cookieeditor/neaplmfkghagebokkhpjpoebhdledlfi) · [Firefox](https://addons.mozilla.org/firefox/addon/cookie-editor/) · [Trang chủ](https://cookie-editor.com/)
 3. Dán vào `cookies.json` ở thư mục gốc (hoặc dán trên giao diện web).
 
 *Nếu Cookie hết hạn thì làm lại các bước trên.*
